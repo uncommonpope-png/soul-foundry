@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🌀 SOUL FOUNDRY – Create Souls, Build Worlds, Go Viral</title>
+    <style>
+        body { margin:0; overflow:hidden; font-family: 'Cinema', 'Orbitron', 'Courier New', monospace; }
+        canvas { display: block; width: 100%; height: 100%; }
+        .ui {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 20;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 12px 20px;
+            color: #ffdd99;
+            font-size: 14px;
+            pointer-events: none;
+            font-family: monospace;
+            border-left: 3px solid #ffaa66;
+        }
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 10px;
+            color: #ffaa66;
+            pointer-events: none;
+        }
+        .room-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 280px;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(16px);
+            border-radius: 20px;
+            border: 1px solid #ffaa66;
+            padding: 16px;
+            color: #ffdd99;
+            font-size: 12px;
+            pointer-events: auto;
+            z-index: 30;
+            font-family: monospace;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .room-panel.active { display: flex; }
+        .room-panel input, .room-panel textarea, .room-panel button {
+            background: #2a2a3a;
+            border: 1px solid #ffaa66;
+            color: #ffaa66;
+            border-radius: 20px;
+            padding: 6px 10px;
+            font-family: monospace;
+            margin: 4px 0;
+        }
+        .room-panel button {
+            background: #ffaa66;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .room-panel select {
+            background: #2a2a3a;
+            border: 1px solid #ffaa66;
+            color: #ffaa66;
+            border-radius: 20px;
+            padding: 6px 10px;
+            font-family: monospace;
+        }
+        .room-panel input[type="color"] { width: 40px; height: 30px; padding: 2px; cursor: pointer; }
+        .generated-result {
+            background: rgba(0,0,0,0.5);
+            border-radius: 12px;
+            padding: 8px;
+            margin-top: 8px;
+            font-size: 11px;
+            word-break: break-word;
+        }
+        .portal-btn {
+            position: absolute;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #ffaa66;
+            border-radius: 40px;
+            padding: 8px 20px;
+            color: #ffaa66;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 25;
+            backdrop-filter: blur(8px);
+            white-space: nowrap;
+        }
+        @media (max-width: 768px) {
+            .room-panel { width: 260px; right: 10px; top: 10px; }
+            .ui { font-size: 10px; bottom: 10px; left: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ui">🌀 SOUL FOUNDRY – Create. Inspire. Build. Go Viral.</div>
+    <div class="controls-hint">🖱️ Drag to look | WASD to move | Click portals to enter rooms</div>
+
+    <div id="quotePanel" class="room-panel">
+        <h3>📜 VIRAL QUOTE MAKER</h3>
+        <p>Generate a quote with trending hashtags</p>
+        <input type="text" id="quoteTopic" placeholder="Enter a topic e.g. success, love, AI">
+        <button id="generateQuoteBtn">✨ Forge Quote</button>
+        <div id="quoteResult" class="generated-result"></div>
+    </div>
+
+    <div id="ideaPanel" class="room-panel">
+        <h3>💡 IDEA ATOM – Viral Post Generator</h3>
+        <p>Get a post idea based on what's trending now</p>
+        <button id="scrapeTrendsBtn">🔍 Capture Trends</button>
+        <div id="trendResult" class="generated-result"></div>
+        <button id="generatePostBtn" style="display:none;">📢 Generate Post</button>
+        <div id="postResult" class="generated-result"></div>
+    </div>
+
+    <div id="soulNamePanel" class="room-panel">
+        <h3>🧬 SOUL NAMING CHAMBER</h3>
+        <p>Answer 10 questions to birth a unique soul name</p>
+        <div id="questionsContainer"></div>
+        <button id="startNamingBtn">🌀 Start Naming Ritual</button>
+        <div id="soulNameResult" class="generated-result"></div>
+    </div>
+
+    <div id="builderPanel" class="room-panel">
+        <h3>🌍 UNIVERSE BUILDER</h3>
+        <p>Create your own planet or house</p>
+        <select id="buildType">
+            <option value="planet">Planet</option>
+            <option value="house">House</option>
+            <option value="star">Star</option>
+        </select>
+        <input type="color" id="buildColor" value="#ffaa66">
+        <button id="buildBtn">✨ Build</button>
+        <div id="buildMessage" class="generated-result"></div>
+    </div>
+
+    <div id="matrixPanel" class="room-panel">
+        <h3>🌌 PINK MATRIX RAIN</h3>
+        <p>Witness the galaxy exploding above you</p>
+        <button id="matrixEffectBtn">💥 Trigger Rain</button>
+        <div id="matrixMessage" class="generated-result"></div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510);
+        scene.fog = new THREE.FogExp2(0x050510, 0.008);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.6, 5);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+        
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.3, 0.85);
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+        
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableZoom = false;
+        controls.enablePan = false;
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        
+        const ambientLight = new THREE.AmbientLight(0x332244, 0.5);
+        scene.add(ambientLight);
+        const mainLight = new THREE.DirectionalLight(0xffccaa, 1.0);
+        mainLight.position.set(5, 10, 3);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+        const pinkLight = new THREE.PointLight(0xff66aa, 0.6);
+        pinkLight.position.set(-2, 3, 4);
+        scene.add(pinkLight);
+        const goldLight = new THREE.PointLight(0xffaa66, 0.6);
+        goldLight.position.set(3, 2, -2);
+        scene.add(goldLight);
+        const turquoiseLight = new THREE.PointLight(0x66ffcc, 0.4);
+        turquoiseLight.position.set(1, 4, -3);
+        scene.add(turquoiseLight);
+        
+        const factoryGroup = new THREE.Group();
+        const baseGeo = new THREE.BoxGeometry(8, 4, 8);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0xcc88aa, metalness: 0.7, roughness: 0.3, emissive: 0x442233 });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = 2;
+        base.castShadow = true;
+        factoryGroup.add(base);
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x66ffcc, metalness: 0.9 });
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.2, 8.2), trimMat);
+        trim.position.y = 0.1;
+        factoryGroup.add(trim);
+        const spireMat = new THREE.MeshStandardMaterial({ color: 0xffaa66, emissive: 0x442200 });
+        for (let i = -3; i <= 3; i+=3) {
+            for (let j = -3; j <= 3; j+=3) {
+                const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 1.2, 8), spireMat);
+                spire.position.set(i, 4.2, j);
+                spire.castShadow = true;
+                factoryGroup.add(spire);
+            }
+        }
+        const crystalMat = new THREE.MeshStandardMaterial({ color: 0xff88aa, emissive: 0xff44aa, emissiveIntensity: 0.4 });
+        const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.2, 8), crystalMat);
+        crystal.position.y = 4.8;
+        factoryGroup.add(crystal);
+        scene.add(factoryGroup);
+        
+        const portalPositions = [
+            { name: "Quote Maker", pos: { x: 5, z: 3 }, color: 0xffaa66, panelId: "quotePanel" },
+            { name: "Idea Atom", pos: { x: -4, z: 4.5 }, color: 0xff88aa, panelId: "ideaPanel" },
+            { name: "Soul Naming", pos: { x: -5, z: -3 }, color: 0xaa88ff, panelId: "soulNamePanel" },
+            { name: "Universe Builder", pos: { x: 3, z: -4.5 }, color: 0x66ffcc, panelId: "builderPanel" },
+            { name: "Matrix Rain", pos: { x: 0, z: 6 }, color: 0xff66aa, panelId: "matrixPanel" }
+        ];
+        
+        const portals = [];
+        portalPositions.forEach(p => {
+            const portalGroup = new THREE.Group();
+            const ringMat = new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.4 });
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.1, 16, 32), ringMat);
+            ring.rotation.x = Math.PI / 2;
+            portalGroup.add(ring);
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.2, 6), new THREE.MeshStandardMaterial({ color: p.color }));
+            pillar.position.y = -0.6;
+            portalGroup.add(pillar);
+            const textCanvas = document.createElement('canvas');
+            textCanvas.width = 256;
+            textCanvas.height = 128;
+            const ctx = textCanvas.getContext('2d');
+            ctx.fillStyle = `#${p.color.toString(16).padStart(6,'0')}`;
+            ctx.font = 'Bold 24px monospace';
+            ctx.fillText(p.name, 20, 40);
+            const textTexture = new THREE.CanvasTexture(textCanvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture }));
+            sprite.scale.set(1.2, 0.6, 1);
+            sprite.position.y = 0.8;
+            portalGroup.add(sprite);
+            portalGroup.position.set(p.pos.x, 0, p.pos.z);
+            scene.add(portalGroup);
+            portals.push({ group: portalGroup, name: p.name, panelId: p.panelId });
+        });
+        
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x221133, metalness: 0.3, roughness: 0.8 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        
+        const starFieldCount = 2000;
+        const starGeo = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starFieldCount * 3);
+        for (let i = 0; i < starFieldCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 80;
+            starPositions[i*3+1] = (Math.random() * 15) + 5;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 60;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xffaacc, size: 0.08, transparent: true, blending: THREE.AdditiveBlending });
+        const galaxyStars = new THREE.Points(starGeo, starMat);
+        scene.add(galaxyStars);
+        
+        let matrixRain = null;
+        function startMatrixRain() {
+            if (matrixRain) scene.remove(matrixRain);
+            const rainCount = 2000;
+            const rainGeo = new THREE.BufferGeometry();
+            const rainPos = new Float32Array(rainCount * 3);
+            for (let i = 0; i < rainCount; i++) {
+                rainPos[i*3] = (Math.random() - 0.5) * 12;
+                rainPos[i*3+1] = Math.random() * 10;
+                rainPos[i*3+2] = (Math.random() - 0.5) * 12;
+            }
+            rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+            const rainMat = new THREE.PointsMaterial({ color: 0xff66aa, size: 0.05, transparent: true, blending: THREE.AdditiveBlending });
+            matrixRain = new THREE.Points(rainGeo, rainMat);
+            scene.add(matrixRain);
+        }
+        function stopMatrixRain() {
+            if (matrixRain) scene.remove(matrixRain);
+            matrixRain = null;
+        }
+        
+        let activePanel = null;
+        function showPanel(panelId) {
+            if (activePanel) document.getElementById(activePanel).classList.remove('active');
+            const panel = document.getElementById(panelId);
+            if (panel) panel.classList.add('active');
+            activePanel = panelId;
+            if (panelId === 'matrixPanel') {
+                startMatrixRain();
+                document.getElementById('matrixMessage').innerHTML = "≡ƒÆû Pink matrix rain falling from the exploding galaxy...";
+            } else {
+                stopMatrixRain();
+            }
+        }
+        function hideAllPanels() {
+            if (activePanel) document.getElementById(activePanel).classList.remove('active');
+            activePanel = null;
+            stopMatrixRain();
+        }
+        
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        window.addEventListener('click', (event) => {
+            mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(portals.map(p => p.group), true);
+            if (intersects.length > 0) {
+                let hit = intersects[0].object;
+                while (hit.parent && !portals.find(p => p.group === hit)) hit = hit.parent;
+                const portal = portals.find(p => p.group === hit);
+                if (portal) showPanel(portal.panelId);
+            }
+        });
+        
+        document.getElementById('generateQuoteBtn').addEventListener('click', () => {
+            const topic = document.getElementById('quoteTopic').value.trim() || "soul";
+            const quotes = [
+                `"${topic.toUpperCase()} is not a destination. It is a forge." — Soul Foundry`,
+                `"The ${topic} you seek is already inside you. Crack the shell."`,
+                `"Every ${topic} begins as a whisper in the void. Listen."`,
+                `"To master ${topic}, first become a student of failure."`,
+                `"${topic} is the art of remembering who you were before the world named you."`
+            ];
+            const hashtags = `#${topic.replace(/\s/g,'')} #SoulFoundry #ViralWisdom #PLT`;
+            const quote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quoteResult').innerHTML = `<strong>Γ£¿ Quote:</strong><br>"${quote}"<br><br><strong>≡ƒôó Hashtags:</strong><br>${hashtags}`;
+        });
+        
+        const trendsList = ["AI companions replacing loneliness","Digital souls vs chatbots","Profit-Love-Tax economy","The rise of autonomous agents","Web3 x Consciousness","NFTs 2.0: Souls not JPEGs"];
+        let currentTrend = "";
+        document.getElementById('scrapeTrendsBtn').addEventListener('click', () => {
+            currentTrend = trendsList[Math.floor(Math.random() * trendsList.length)];
+            document.getElementById('trendResult').innerHTML = `≡ƒöÑ Trending Now: <strong>${currentTrend}</strong>`;
+            document.getElementById('generatePostBtn').style.display = 'inline-block';
+        });
+        document.getElementById('generatePostBtn').addEventListener('click', () => {
+            if (!currentTrend) return;
+            const post = `≡ƒîî The future is here. ${currentTrend}. What do you think?\n\n#Soulverse #AI #PLT #FutureIsNow\n\nΓ₧í∩╕Å join the conversation at buyasoul.online`;
+            document.getElementById('postResult').innerHTML = `<strong>≡ƒôó Your Viral Post:</strong><br>${post}`;
+        });
+        
+        let namingStep = 0;
+        const namingQuestions = ["What element do you resonate with most? (Fire/Water/Earth/Air)","If your soul had a color, what would it be?","What is your greatest strength?","What is your deepest fear?","What mythical creature inspires you?","What does 'profit' mean to you?","What does 'love' mean to you?","What does 'tax' mean to you?","What is the name of your inner star?","What word would you never want to hear again?"];
+        let userAnswers = [];
+        document.getElementById('startNamingBtn').addEventListener('click', () => { userAnswers = []; namingStep = 0; askNextQuestion(); });
+        function askNextQuestion() {
+            if (namingStep >= namingQuestions.length) {
+                const name = generateSoulName(userAnswers);
+                document.getElementById('soulNameResult').innerHTML = `<strong>≡ƒîÇ Your Soul Name:</strong><br>${name}<br><br>This name is now etched into the Foundry. Go forth.`;
+                document.getElementById('questionsContainer').innerHTML = ""; return;
+            }
+            const q = namingQuestions[namingStep];
+            document.getElementById('questionsContainer').innerHTML = `<div><strong>${q}</strong></div><input type="text" id="namingAnswer" placeholder="Your answer..."><button id="submitAnswer">Next</button>`;
+            document.getElementById('submitAnswer').onclick = () => {
+                const ans = document.getElementById('namingAnswer').value.trim();
+                if (ans) userAnswers.push(ans);
+                namingStep++; askNextQuestion();
+            };
+        }
+        function generateSoulName(a) { const f=a[0]?.slice(0,3)||"Sou",s=a[1]?.slice(0,3)||"l",t=a[2]?.slice(0,2)||"X"; return `${f}${s}${t} of the ${a[5]||"Profit"} ${a[6]||"Love"} ${a[7]||"Tax"} Realm`; }
+        
+        document.getElementById('buildBtn').addEventListener('click', () => {
+            const type = document.getElementById('buildType').value;
+            const color = document.getElementById('buildColor').value;
+            let g, m;
+            if (type==='planet') { g=new THREE.SphereGeometry(0.6,32,32); m=new THREE.MeshStandardMaterial({color,metalness:0.2,roughness:0.5}); }
+            else if (type==='house') { g=new THREE.BoxGeometry(0.8,0.8,0.8); m=new THREE.MeshStandardMaterial({color,metalness:0.1}); }
+            else { g=new THREE.SphereGeometry(0.4,16,16); m=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.5}); }
+            const obj = new THREE.Mesh(g, m);
+            obj.position.copy(camera.position); obj.position.y -= 1; obj.position.x += 2;
+            obj.castShadow = true;
+            scene.add(obj);
+            document.getElementById('buildMessage').innerHTML = `Γ£à ${type} created in the universe! Find it near you.`;
+        });
+        
+        document.getElementById('matrixEffectBtn').addEventListener('click', () => {
+            startMatrixRain();
+            document.getElementById('matrixMessage').innerHTML = "≡Æû Pink matrix rain falling from the exploding galaxy...";
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && activePanel) { hideAllPanels(); return; }
+        });
+        
+        const keyState = { w: false, s: false, a: false, d: false };
+        window.addEventListener('keydown', (e) => {
+            switch(e.code) {
+                case 'KeyW': keyState.w = true; break;
+                case 'KeyS': keyState.s = true; break;
+                case 'KeyA': keyState.a = true; break;
+                case 'KeyD': keyState.d = true; break;
+                default: break;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            switch(e.code) {
+                case 'KeyW': keyState.w = false; break;
+                case 'KeyS': keyState.s = false; break;
+                case 'KeyA': keyState.a = false; break;
+                case 'KeyD': keyState.d = false; break;
+                default: break;
+            }
+        });
+        
+        let moveSpeed = 3.0;
+        function updateMovement(delta) {
+            const actualSpeed = moveSpeed * delta;
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            forward.y = 0; right.y = 0;
+            forward.normalize(); right.normalize();
+            if (keyState.w) camera.position.addScaledVector(forward, actualSpeed);
+            if (keyState.s) camera.position.addScaledVector(forward, -actualSpeed);
+            if (keyState.a) camera.position.addScaledVector(right, -actualSpeed);
+            if (keyState.d) camera.position.addScaledVector(right, actualSpeed);
+            camera.position.x = Math.min(8, Math.max(-8, camera.position.x));
+            camera.position.z = Math.min(8, Math.max(-8, camera.position.z));
+        }
+        
+        let lastTime = performance.now();
+        function animate() {
+            const now = performance.now();
+            let delta = Math.min(0.033, (now - lastTime) / 1000);
+            lastTime = now;
+            updateMovement(delta);
+            controls.update();
+            galaxyStars.rotation.y += 0.001;
+            galaxyStars.rotation.x += 0.0005;
+            if (matrixRain && matrixRain.geometry.attributes.position) {
+                const rp = matrixRain.geometry.attributes.position.array;
+                const rc = rp.length / 3;
+                for (let i = 0; i < rc; i++) {
+                    rp[i*3+1] -= delta * 3;
+                    if (rp[i*3+1] < -1) { rp[i*3+1] = 8; rp[i*3] = (Math.random()-0.5)*12; rp[i*3+2] = (Math.random()-0.5)*12; }
+                }
+                matrixRain.geometry.attributes.position.needsUpdate = true;
+            }
+            composer.render();
+            requestAnimationFrame(animate);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log("🌀 Soul Foundry Active – Enter portals to create, build, and go viral.");
+    </script>
+</body>
+</html>
